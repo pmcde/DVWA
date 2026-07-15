@@ -17,9 +17,15 @@ if (array_key_exists ("id", $_GET) &&
 
 	ob_start();
 	if ($locale == 'en') {
-		eval( '?>' . file_get_contents( DVWA_WEB_PAGE_TO_ROOT . "vulnerabilities/{$id}/help/help.php" ) . '<?php ' );
+		$help_file = DVWA_WEB_PAGE_TO_ROOT . "vulnerabilities/{$id}/help/help.php";
+		if (file_exists($help_file)) {
+			include($help_file);
+		}
 	} else {
-		eval( '?>' . file_get_contents( DVWA_WEB_PAGE_TO_ROOT . "vulnerabilities/{$id}/help/help.{$locale}.php" ) . '<?php ' );
+		$help_file = DVWA_WEB_PAGE_TO_ROOT . "vulnerabilities/{$id}/help/help.{$locale}.php";
+		if (file_exists($help_file)) {
+			include($help_file);
+		}
 	}
 	$help = ob_get_contents();
 	ob_end_clean();

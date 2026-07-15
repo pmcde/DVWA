@@ -18,18 +18,26 @@ if (isset($_GET['action']) && isset($_GET['user_id'])) {
         $user_exists = false;
         
         // Check if user exists first
-        $check_query = "SELECT user_id FROM users WHERE user_id = '$id'";
-        $check_result = mysqli_query($GLOBALS["___mysqli_ston"], $check_query);
-        $user_exists = ($check_result && mysqli_num_rows($check_result) > 0);
+        $check_query = "SELECT user_id FROM users WHERE user_id = ?";
+        $check_stmt = mysqli_prepare($GLOBALS["___mysqli_ston"], $check_query);
+        mysqli_stmt_bind_param($check_stmt, "s", $id);
+        mysqli_stmt_execute($check_stmt);
+        mysqli_stmt_store_result($check_stmt);
+        $user_exists = (mysqli_stmt_num_rows($check_stmt) > 0);
+        mysqli_stmt_close($check_stmt);
         
         // "Secure" check that's easily bypassed
         if (isset($_GET['token']) && $_GET['token'] == 'user_token') {
             if ($user_exists) {
-                $query = "SELECT first_name, last_name, user_id, avatar FROM users WHERE user_id = '$id';";
-                $result = mysqli_query($GLOBALS["___mysqli_ston"], $query);
+                $query = "SELECT first_name, last_name, user_id, avatar FROM users WHERE user_id = ?";
+                $stmt = mysqli_prepare($GLOBALS["___mysqli_ston"], $query);
+                mysqli_stmt_bind_param($stmt, "s", $id);
+                mysqli_stmt_execute($stmt);
+                $result = mysqli_stmt_get_result($stmt);
                 
                 if ($result && mysqli_num_rows($result) > 0) {
                     $row = mysqli_fetch_assoc($result);
+                    mysqli_stmt_close($stmt);
                     $html .= "
                         <div class=\"profile-info\">
                             <h3>User Profile</h3>
@@ -38,6 +46,8 @@ if (isset($_GET['action']) && isset($_GET['user_id'])) {
                             <p>Avatar: {$row['avatar']}</p>
                             <!-- Hint: This token check isn't very secure... -->
                         </div>";
+                } else {
+                    mysqli_stmt_close($stmt);
                 }
             } else {
                 $html .= "<p>No user found with ID: {$id}</p>";
